@@ -10,7 +10,7 @@ contract Presale is Ownable {
     using SafeERC20 for IERC20;
 
     // Public variables
-    uint256[][] public phases; // Array to hold phase information (e.g., phase limits, prices, etc.)
+    uint256[][3] public phases; // Array to hold phase information (e.g., phase limits, prices, etc.)
     mapping(uint256 => uint256) public totalTokensSoldPerPhase; // Mapping to track tokens sold per phase
     mapping(address => uint256) public userTokenBalance; // Mapping to track user token balances
     mapping(address => bool) public acceptedPaymentTokens; // List of accepted ERC20 tokens for payment
@@ -30,7 +30,7 @@ contract Presale is Ownable {
     event TokenPurchased(address indexed buyer, uint256 amountToken, uint256 ethAmount, string paymentMethod);
     
 
-    constructor(uint256[][] memory _phases, address _aggregator, uint256 _startingTime, uint256 _endingTime, address acceptedStableCoin, address _saleTokenAddress) Ownable(msg.sender) {
+    constructor(uint256[][3] memory _phases, address _aggregator, uint256 _startingTime, uint256 _endingTime, address acceptedStableCoin, address _saleTokenAddress) Ownable(msg.sender) {
         phases = _phases;
         aggregator = _aggregator;
         startingTime = _startingTime;
@@ -49,7 +49,7 @@ contract Presale is Ownable {
         // Logic to handle token purchase with Ether
         require(msg.value > 0, "Must send Ether");
         require(block.timestamp >= startingTime && block.timestamp <= endingTime, "Presale is not active");
-        (uint256 currentPhase, uint256 phaseLimit, uint256 phasePrice,) = checkPresalePhase();
+        (uint256 currentPhase, uint256 phaseLimit, uint256 phasePrice) = checkPresalePhase();
         require(totalTokensSoldPerPhase[currentPhase] < phaseLimit, "Current phase limit reached");
 
         (int256 currentTokenPrice, uint8 decimals) = getEtherPrice();
@@ -72,7 +72,7 @@ contract Presale is Ownable {
         require(_amount > 0, "Amount must be greater than zero");
         require(block.timestamp >= startingTime && block.timestamp <= endingTime, "Presale is not active");
         require(acceptedPaymentTokens[_tokenAddress], "Token not accepted");
-        (uint256 currentPhase, uint256 phaseLimit, uint256 phasePrice,) = checkPresalePhase();
+        (uint256 currentPhase, uint256 phaseLimit, uint256 phasePrice) = checkPresalePhase();
         require(totalTokensSoldPerPhase[currentPhase] <= phaseLimit, "Current phase limit reached");
 
         uint256 totalPrice = _amount * phasePrice;
@@ -101,11 +101,11 @@ contract Presale is Ownable {
      * @notice Checks the current presale phase and returns relevant details.
      * @dev This function is used to determine the current phase of the presale.
      */
-    function checkPresalePhase() public view returns(uint256, uint256, uint256, uint256) {
+    function checkPresalePhase() public view returns(uint256, uint256, uint256) {
         require(block.timestamp >= startingTime && block.timestamp <= endingTime, "Presale is not active");
         for (uint256 i = 0; i < phases.length; i++){
-            if (block.timestamp < phases[i][3]) {
-                return (i, phases[i][0], phases[i][1], phases[i][2]);
+            if (block.timestamp < phases[i][2]) {
+                return (i, phases[i][0], phases[i][1]);
             }
         }
     }
